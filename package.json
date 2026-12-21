@@ -1,0 +1,14 @@
+{
+  "name": "web-proxy",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@mercuryworkshop/bare-mux": "2.1.9",
+    "@mercuryworkshop/epoxy-transport": "2.1.28",
+    "@mercuryworkshop/wisp-js": "0.5.4",
+    "@titaniumnetwork-dev/ultraviolet": "3.2.10",
+    "express": "4.22.1"
+  }
+}
