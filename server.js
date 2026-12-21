@@ -48,7 +48,62 @@ app.get("/", (req, res) => {
   `);
 });
 
-V
+
+app.use("/proxy", (req, res, next) => {
+  let input = String(req.query.url || "").trim();
+
+  // Automatically add HTTPS
+  if (!/^https?:\/\//i.test(input)) {
+    input = "https://" + input;
+  }
+
+  let target;
+
+  try {
+    target = new URL(input);
+
+    if (!["http:", "https:"].includes(target.protocol)) {
+      return res.status(400).send("Invalid URL");
+    }
+  } catch {
+    return res.status(400).send("Invalid URL");
+  }
+
+  return createProxyMiddleware({
+    target: target.origin,
+    changeOrigin: true,
+
+    // Preserve the destination's path and query
+    pathRewrite: () => target.pathname + target.search,
+
+    // Intercept redirects
+    on: {
+      proxyRes(proxyRes) {
+        const location = proxyRes.headers.location;
+
+        if (!location) return;
+
+        try {
+          // Resolve relative redirects
+          const destination = new URL(location, target);
+
+          if (
+            destination.protocol !== "http:" &&
+            destination.protocol !== "https:"
+          ) return;
+
+          // Keep navigation inside our proxy
+          proxyRes.headers.location =
+            "/proxy?url=" + encodeURIComponent(destination.href);
+
+        } catch {
+          // Leave invalid redirects unchanged
+        }
+      }
+    }
+  })(req, res, next);
+});
+
 
 // Automatically add HTTPS if no protocol is provided
 if (!/^https?:\/\//i.test(input)) {
