@@ -48,10 +48,7 @@ app.get("/", (req, res) => {
   `);
 });
 
-app.use("/proxy", (req, res, next) => {
-  let target;
-  try {
-    let input = req.query.url.trim();
+V
 
 // Automatically add HTTPS if no protocol is provided
 if (!/^https?:\/\//i.test(input)) {
