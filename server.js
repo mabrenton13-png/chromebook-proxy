@@ -51,7 +51,14 @@ app.get("/", (req, res) => {
 app.use("/proxy", (req, res, next) => {
   let target;
   try {
-    target = new URL(req.query.url);
+    let input = req.query.url.trim();
+
+// Automatically add HTTPS if no protocol is provided
+if (!/^https?:\/\//i.test(input)) {
+  input = "https://" + input;
+}
+
+target = new URL(input);
     if (!["http:", "https:"].includes(target.protocol)) {
       return res.status(400).send("Invalid URL");
     }
