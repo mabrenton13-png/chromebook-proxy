@@ -5,6 +5,7 @@ const { createProxyMiddleware } = require("http-proxy-middleware");
 const app = express();
 const PORT = process.env.PORT || 10000;
 
+// Homepage
 app.get("/", (req, res) => {
   res.send(`
     <!DOCTYPE html>
@@ -12,43 +13,80 @@ app.get("/", (req, res) => {
     <head>
       <title>Web Proxy</title>
       <meta name="viewport" content="width=device-width, initial-scale=1">
+
       <style>
+        * {
+          box-sizing: border-box;
+        }
+
         body {
           background: #101522;
           color: white;
-          font-family: Arial;
+          font-family: Arial, sans-serif;
           text-align: center;
           padding: 40px 15px;
         }
+
+        h1 {
+          font-size: 36px;
+        }
+
+        p {
+          color: #b5bfd2;
+        }
+
+        form {
+          display: flex;
+          justify-content: center;
+          gap: 8px;
+          max-width: 650px;
+          margin: 30px auto;
+        }
+
         input {
-          width: 65%;
+          flex: 1;
+          min-width: 0;
           padding: 14px;
           border-radius: 8px;
           border: none;
+          font-size: 16px;
         }
+
         button {
-          padding: 14px;
+          padding: 14px 22px;
           border: none;
           border-radius: 8px;
           background: #477cff;
           color: white;
+          font-size: 16px;
           cursor: pointer;
+        }
+
+        button:hover {
+          background: #3565dc;
         }
       </style>
     </head>
+
     <body>
       <h1>Web Proxy</h1>
-      <p>Enter a website to visit</p>
+      <p>Enter a website address to visit</p>
+
       <form action="/proxy" method="GET">
-        <input name="url" placeholder="https://example.com" required>
-        <button>Go</button>
+        <input
+          name="url"
+          placeholder="example.com"
+          required
+        >
+
+        <button type="submit">Go</button>
       </form>
     </body>
     </html>
   `);
 });
 
-
+// Proxy
 app.use("/proxy", (req, res, next) => {
   let input = String(req.query.url || "").trim();
 
@@ -65,6 +103,10 @@ app.use("/proxy", (req, res, next) => {
     if (!["http:", "https:"].includes(target.protocol)) {
       return res.status(400).send("Invalid URL");
     }
+
+    if (!target.hostname || target.username || target.password) {
+      return res.status(400).send("Invalid URL");
+    }
   } catch {
     return res.status(400).send("Invalid URL");
   }
@@ -73,10 +115,8 @@ app.use("/proxy", (req, res, next) => {
     target: target.origin,
     changeOrigin: true,
 
-    // Preserve the destination's path and query
     pathRewrite: () => target.pathname + target.search,
 
-    // Intercept redirects
     on: {
       proxyRes(proxyRes) {
         const location = proxyRes.headers.location;
@@ -84,47 +124,28 @@ app.use("/proxy", (req, res, next) => {
         if (!location) return;
 
         try {
-          // Resolve relative redirects
           const destination = new URL(location, target);
 
           if (
             destination.protocol !== "http:" &&
             destination.protocol !== "https:"
-          ) return;
+          ) {
+            return;
+          }
 
-          // Keep navigation inside our proxy
           proxyRes.headers.location =
-            "/proxy?url=" + encodeURIComponent(destination.href);
+            "/proxy?url=" +
+            encodeURIComponent(destination.href);
 
         } catch {
-          // Leave invalid redirects unchanged
+          // Ignore invalid redirect destinations
         }
       }
     }
   })(req, res, next);
 });
 
-
-// Automatically add HTTPS if no protocol is provided
-if (!/^https?:\/\//i.test(input)) {
-  input = "https://" + input;
-}
-
-target = new URL(input);
-    if (!["http:", "https:"].includes(target.protocol)) {
-      return res.status(400).send("Invalid URL");
-    }
-  } catch {
-    return res.status(400).send("Please enter a valid URL");
-  }
-
-  return createProxyMiddleware({
-    target: target.origin,
-    changeOrigin: true,
-    pathRewrite: () => target.pathname + target.search
-  })(req, res, next);
-});
-
+// Start server
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Proxy running on port ${PORT}`);
 });
