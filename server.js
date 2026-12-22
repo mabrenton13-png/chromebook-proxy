@@ -11,12 +11,6 @@ const PORT = process.env.PORT || 10000;
 
 wisp.options.allow_udp_streams = false;
 
-// Scramjet needs these two headers on every page
-app.use((req, res, next) => {
-  res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
-  res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
-  next();
-});
 
 app.use(express.static(path.join(__dirname, "public")));
 app.use("/scram/", express.static(scramjetPath));
